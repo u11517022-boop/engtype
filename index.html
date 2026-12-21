@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>鍵盤大陸：失落的字光</title>
+<meta name="claude:search" content="一款繁體中文介面的英文打字練習遊戲，分四個關卡：asdf、asdfjkl;、a 到 z 字母、隨機單字。玩家扮演字光學徒，在鍵盤大陸擊退亂碼蟲，附有故事背景、計時、正確率與每分鐘字數結算。介面為奇幻夜晚風格。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f3ead2;--panel:#fbf5e4;--ink:#241f3a;--sub:#6b6483;--line:#d9ccaa;
+  --gold:#b9770e;--glitch:#c2255c;--mint:#0f8f6d;--key:#efe3c3;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12142b;--panel:#1b1e3d;--ink:#f1e6c8;--sub:#a49fc4;--line:#323660;
+  --gold:#e8b04a;--glitch:#ff6b9a;--mint:#5fd1b0;--key:#262a52;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#12142b;--panel:#1b1e3d;--ink:#f1e6c8;--sub:#a49fc4;--line:#323660;
+  --gold:#e8b04a;--glitch:#ff6b9a;--mint:#5fd1b0;--key:#262a52;color-scheme:dark;}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Noto Serif TC","Songti TC","PMingLiU",Georgia,serif;line-height:1.7}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+.screen{display:none}.screen.on{display:block}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.2;margin:.6em 0 .2em;letter-spacing:.04em}
+h2{font-size:24px;margin:.2em 0}
+p{margin:.6em 0}
+.lead{color:var(--sub)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+button.go{font:inherit;font-weight:700;background:var(--gold);color:#fff;border:0;border-radius:6px;
+  padding:12px 28px;cursor:pointer;margin-top:8px}
+:root:not([data-theme="light"]) button.go{color:#1a1630}
+button.go:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.stages{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+.stages li{display:flex;gap:12px;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.stages b{min-width:7em}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--sub)}
+.hud span b{color:var(--ink);font-variant-numeric:tabular-nums}
+.foe{display:flex;align-items:center;gap:12px;margin:14px 0 6px}
+.foe .face{font-size:40px;line-height:1}
+.hp{flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.hp i{display:block;height:100%;width:100%;background:var(--glitch);transition:width .2s}
+.arena{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px 12px;text-align:center;margin:10px 0}
+.target{font-size:clamp(56px,16vw,104px);font-weight:700;letter-spacing:.08em;min-height:1.3em;line-height:1.2;word-break:break-all}
+.target.word{font-size:clamp(40px,11vw,72px)}
+.target .d{color:var(--mint)}
+.target .n{color:var(--gold);border-bottom:4px solid var(--gold)}
+.target .p{color:var(--sub)}
+.arena.shake{animation:sh .18s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{min-height:1.7em;text-align:center;color:var(--sub);font-size:15px}
+.kb{display:grid;gap:5px;justify-content:center;margin-top:10px}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{width:clamp(24px,7.4vw,40px);height:clamp(28px,8vw,40px);display:grid;place-items:center;border-radius:5px;
+  background:var(--key);border:1px solid var(--line);font-size:14px;color:var(--sub)}
+.k.home{border-color:var(--gold)}
+.k.hit{background:var(--gold);color:#fff;border-color:var(--gold)}
+:root:not([data-theme="light"]) .k.hit{color:#1a1630}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.big{font-size:36px;font-weight:700;color:var(--gold)}
+#inp{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.mini{font:inherit;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
+.mini:hover{border-color:var(--gold)}
+.mini:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.row{display:flex;justify-content:center;margin-top:14px}
+.txt{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 10px;width:12em;max-width:100%}
+@media (prefers-reduced-motion:reduce){.arena.shake{animation:none}.hp i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<input id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="打字輸入">
+
+<section id="s-title" class="screen on">
+  <h1>鍵盤大陸：失落的字光</h1>
+  <p class="lead">一場只靠十指就能打贏的冒險。</p>
+  <div class="card">
+    <p>很久很久以前，世界由二十六個「字靈」編織而成。它們住在名為<b>鍵盤大陸</b>的島上，每一個字靈都握著一盞字光，照亮人們說出口的每一句話。</p>
+    <p>直到有一夜，<b>亂碼蟲</b>從裂縫中爬出，吞掉了字光。村莊失去了名字，森林忘記了路，連神殿裡的古老咒語也只剩下一片空白。</p>
+    <p>你是最後一位「字光學徒」。只有正確敲下每一個字靈的名字，才能點亮它們，把亂碼蟲趕回裂縫。</p>
+  </div>
+  <div class="card">
+    <h2>旅程四站</h2>
+    <ul class="stages" id="stageList"></ul>
+  </div>
+  <div class="card" id="lbTitle" hidden><h2>排行榜</h2><div id="lbBoard1"></div></div>
+  <p class="lead">每一站都會計時。打錯不會扣血，但會影響正確率。準備好了就把雙手放在鍵盤上。</p>
+  <div class="card" id="nameBox" hidden>
+    <p><label for="pName"><b>你的暱稱</b></label>（排行榜會顯示，最多 12 字，可用中英文與數字）</p>
+    <p><input id="pName" class="txt" maxlength="12" autocomplete="off" placeholder="輸入暱稱"></p>
+    <p class="lead" id="nameErr" role="alert"></p>
+  </div>
+  <button class="go" id="btnStart">出發，成為字光學徒</button>
+  <p class="lead" id="best"></p>
+</section>
+
+<section id="s-story" class="screen">
+  <p class="lead" id="stNo"></p>
+  <h1 id="stName"></h1>
+  <div class="card"><p id="stText"></p><p class="lead" id="stTip"></p></div>
+  <button class="go" id="btnBegin">開始這一站</button> <button class="mini" id="btnSkip2">跳過這一站</button>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="hud">
+    <span id="hStage"></span>
+    <span>本站 <b id="tStage">0.0</b> 秒</span>
+    <span>總計 <b id="tTotal">0.0</b> 秒</span>
+    <span>失誤 <b id="hMiss">0</b></span>
+  </div>
+  <div class="foe"><div class="face" id="face">🐛</div><div class="hp"><i id="hp"></i></div><b class="mono" id="left"></b></div>
+  <div class="arena" id="arena"><div class="target mono" id="target"></div></div>
+  <div class="msg" id="msg">直接在鍵盤上打字。手機請先點一下畫面。</div>
+  <div class="row"><button class="mini" id="btnSkip">跳過本關</button></div>
+  <div class="kb" id="kb" aria-hidden="true"></div>
+</section>
+
+<section id="s-win" class="screen">
+  <p class="lead" id="wNo"></p>
+  <h1 id="wName"></h1>
+  <div class="card"><p id="wText"></p></div>
+  <div class="card"><p>本站用時 <b id="wTime"></b> 秒，正確率 <b id="wAcc"></b></p></div>
+  <button class="go" id="btnNext">前往下一站</button>
+</section>
+
+<section id="s-end" class="screen">
+  <h1>字光重新亮起</h1>
+  <div class="card">
+    <p>最後一隻亂碼蟲鑽回裂縫，二十六盞字光同時亮了起來。村莊想起了自己的名字，森林找回了路，神殿牆上的咒語一行一行浮現。</p>
+    <p>從今天起，你不再是學徒，而是鍵盤大陸的<b>字光守護者</b>。</p>
+  </div>
+  <div class="card">
+    <div class="big"><span id="eTotal"></span> 秒</div>
+    <p class="lead">總用時 · 速度約 <b id="eWpm"></b> WPM · 整體正確率 <b id="eAcc"></b></p>
+    <table><thead><tr><th>關卡</th><th>用時</th><th>正確率</th></tr></thead><tbody id="eRows"></tbody></table>
+    <p class="lead" id="eBest"></p>
+  </div>
+  <div class="card" id="lbEnd" hidden>
+    <h2>排行榜</h2>
+    <div id="lbSubmit">
+      
+      <p><button class="mini" id="btnSubmit" hidden>重新送出成績</button></p>
+      <p class="lead" id="lbMsg"></p>
+    </div>
+    <div id="lbBoard2"></div>
+  </div>
+  <button class="go" id="btnAgain">再挑戰一次</button>
+</section>
+</main>
+
+<script>
+const WORDS=("light star moon river stone cloud forest bridge flame shield sword castle dragon magic spell ocean wind tower garden golden silver shadow whisper journey legend wizard knight village mountain thunder crystal harbor lantern feather kingdom secret candle winter summer border voice").split(" ");
+const STAGES=[
+ {name:"基準之村",short:"asdf",keys:"asdf",count:20,foe:"🐛",
+  story:"這座小村莊的路燈全熄了。村長指向你面前四塊發光的石板：a、s、d、f。這是所有字光學徒的起點，手指要像回家一樣，輕輕放在這四個鍵上。",
+  tip:"左手食指放 f，其餘手指依序放 d、s、a。",
+  win:"四塊石板同時亮起，村口的路燈一盞接一盞點亮。村長把一枚銅鑰匙放在你手裡：「森林需要你。」"},
+ {name:"八鍵森林",short:"asdfjkl;",keys:"asdfjkl;",count:25,foe:"🕷️",
+  story:"森林裡的路牌全被啃花了。守林人說，真正的字光有八個支點：左手 asdf，右手 jkl;。兩隻手一起上，亂碼蟲才追不上。",
+  tip:"右手食指放 j，小指負責分號 ;。",
+  win:"八盞螢火蟲燈從樹梢升起，枝葉讓出一條路。遠處傳來海浪聲，那是字母之海。"},
+ {name:"字母之海",short:"a–z 全字母",keys:"abcdefghijklmnopqrstuvwxyz",count:30,foe:"🦑",
+  story:"海面上漂著二十六個破碎的字靈，船長說：「每一個都叫得出名字，潮水才會退。」現在不再只有中排，整片鍵盤都是你的海圖。",
+  tip:"盡量不要低頭看鍵盤，下方的提示鍵會幫你記位置。",
+  win:"二十六個字靈浮出水面，排成一座發光的橋。橋的盡頭，是矗立在霧中的單字神殿。"},
+ {name:"單字神殿",short:"隨機單字",keys:null,count:15,foe:"👁️",
+  story:"神殿牆壁上的咒語被抹成空白。大祭司說：「字母只是種子，單字才是咒語。」用你學會的一切，一個個唸出它們，打倒神殿深處的亂碼之眼。",
+  tip:"每個單字要按順序打完，不需要按空白鍵。",
+  win:"最後一道咒語寫回牆上，亂碼之眼發出尖叫，崩解成無數光點，被吸回裂縫之中。"}
+];
+const $=id=>document.getElementById(id);
+// 排行榜設定：把 Google Apps Script 部署後的網頁應用程式網址（結尾是 /exec）貼在引號內。留空則不顯示排行榜。
+const LEADERBOARD_URL="https://script.google.com/macros/s/AKfycbwN2GuqeWaMVCnzmqpEH17PF-TPoQgQ0BZ2iQmBJ79wjxUPB8AK2FM83Iu7RO0Auo8/exec";
+let lastRes=null;
+let playerName="";
+function cleanName(s){return s.replace(/[^\p{L}\p{N}_ ]/gu,"").trim().slice(0,12)}
+function needName(){
+  if(!LEADERBOARD_URL)return true;
+  const n=cleanName($("pName").value);
+  if(!n){$("nameErr").textContent="請先輸入暱稱，才能開始遊戲。";$("nameBox").scrollIntoView({block:"center"});$("pName").focus();return false}
+  playerName=n;$("pName").value=n;$("nameErr").textContent="";
+  try{localStorage.setItem("kb-name",n)}catch(e){}
+  return true;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function loadBoard(id){
+  const box=$(id);if(!box)return;
+  box.textContent="載入中…";
+  try{
+    const r=await fetch(LEADERBOARD_URL);const d=await r.json();
+    if(!d.ok||!d.top.length){box.textContent="還沒有人上榜，成為第一名吧。";return}
+    box.innerHTML="<table><thead><tr><th>名次</th><th>暱稱</th><th>總用時</th><th>WPM</th><th>正確率</th></tr></thead><tbody>"+d.top.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${Number(r.sec).toFixed(1)} 秒</td><td>${esc(r.wpm)}</td><td>${esc(r.acc)}%</td></tr>`).join("")+"</tbody></table>";
+  }catch(e){box.textContent="排行榜暫時無法載入。"}
+}
+const fmt=ms=>(ms/1000).toFixed(1);
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"100%";
+let st=0,queue=[],qi=0,ci=0,miss=0,hit=0,t0=0,tAll0=0,timer=null,playing=false,log=[];
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));window.scrollTo(0,0)}
+function readBest(){try{return localStorage.getItem("kb-best")}catch(e){return null}}
+function saveBest(v){try{localStorage.setItem("kb-best",String(v))}catch(e){}}
+
+$("stageList").innerHTML=STAGES.map((s,i)=>`<li><b>${s.name}</b><span class="lead mono">${s.short}</span><button class="mini" style="margin-left:auto" data-j="${i}">從這關開始</button></li>`).join("");
+$("stageList").addEventListener("click",e=>{const j=e.target.dataset&&e.target.dataset.j;if(j!==undefined&&needName()){log=[];tAll0=0;intro(+j)}});
+const b=readBest();if(b)$("best").textContent="你的最佳總用時："+b+" 秒";
+
+function makeQueue(s){
+  const q=[];
+  if(s.keys){let last="";for(let i=0;i<s.count;i++){let c;do{c=s.keys[Math.floor(Math.random()*s.keys.length)]}while(c===last&&s.keys.length>1);q.push(c);last=c}}
+  else{const pool=WORDS.slice();for(let i=0;i<s.count;i++){q.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}}
+  return q;
+}
+function buildKb(){
+  const rows=["qwertyuiop","asdfghjkl;","zxcvbnm"];
+  $("kb").innerHTML=rows.map(r=>`<div class="kr">${[...r].map(c=>`<div class="k mono${"asdfjkl;".includes(c)?" home":""}" data-k="${c}">${c}</div>`).join("")}</div>`).join("");
+}
+function intro(i){
+  st=i;const s=STAGES[i];
+  $("stNo").textContent="第 "+(i+1)+" 站 / 共 4 站";
+  $("stName").textContent=s.name;$("stText").textContent=s.story;$("stTip").textContent=s.tip;
+  show("s-story");
+}
+function beginStage(){
+  const s=STAGES[st];
+  queue=makeQueue(s);qi=0;ci=0;miss=0;hit=0;
+  $("hStage").textContent=s.name;$("face").textContent=s.foe;$("hMiss").textContent="0";
+  $("target").classList.toggle("word",!s.keys);
+  t0=performance.now();if(!tAll0)tAll0=t0;
+  show("s-game");render();playing=true;
+  clearInterval(timer);timer=setInterval(tick,100);
+  $("inp").focus();
+}
+function tick(){const n=performance.now();$("tStage").textContent=fmt(n-t0);$("tTotal").textContent=fmt(n-tAll0)}
+function render(){
+  const w=queue[qi];
+  $("target").innerHTML=[...w].map((c,i)=>`<span class="${i<ci?"d":i===ci?"n":"p"}">${c}</span>`).join("");
+  const left=queue.length-qi;
+  $("left").textContent=left;$("hp").style.width=(left/queue.length*100)+"%";
+  document.querySelectorAll(".k").forEach(k=>k.classList.toggle("hit",k.dataset.k===w[ci]));
+}
+function press(c){
+  if(!playing)return;
+  c=c.toLowerCase();const w=queue[qi];
+  if(c===w[ci]){
+    hit++;ci++;
+    if(ci>=w.length){qi++;ci=0;
+      if(qi>=queue.length){finishStage();return}
+      $("msg").textContent="命中！";}
+    render();
+  }else{
+    miss++;$("hMiss").textContent=miss;
+    $("msg").textContent="打錯了，要打的是「"+w[ci]+"」";
+    const a=$("arena");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake");
+  }
+}
+function finishStage(){
+  playing=false;clearInterval(timer);tick();
+  const ms=performance.now()-t0,s=STAGES[st];
+  log.push({name:s.name,ms,hit,miss});
+  $("wNo").textContent="第 "+(st+1)+" 站完成";$("wName").textContent=s.name;$("wText").textContent=s.win;
+  $("wTime").textContent=fmt(ms);$("wAcc").textContent=pct(hit,hit+miss);
+  $("btnNext").textContent=st<STAGES.length-1?"前往下一站":"看最終結果";
+  show("s-win");
+}
+function finishGame(){
+  const total=log.reduce((a,l)=>a+(l.skipped?0:l.ms),0);
+  const H=log.reduce((a,l)=>a+l.hit,0),M=log.reduce((a,l)=>a+l.miss,0);
+  $("eTotal").textContent=fmt(total);
+  $("eWpm").textContent=total?Math.round((H/5)/(total/60000)):0;
+  $("eAcc").textContent=pct(H,H+M);
+  lastRes={sec:total/1000,wpm:total?Math.round((H/5)/(total/60000)):0,acc:H+M?Math.round(H/(H+M)*100):100};
+  $("eRows").innerHTML=log.map(l=>l.skipped?`<tr><td>${l.name}</td><td colspan="2">已跳過</td></tr>`:`<tr><td>${l.name}</td><td>${fmt(l.ms)} 秒</td><td>${pct(l.hit,l.hit+l.miss)}</td></tr>`).join("");
+  const full=log.length===STAGES.length&&log.every(l=>!l.skipped);
+  const prev=parseFloat(readBest()),cur=parseFloat(fmt(total));
+  if(!full){$("eBest").textContent="這次有跳關或略過關卡，不計入最佳紀錄。"}
+  else if(!prev||cur<prev){saveBest(cur);$("eBest").textContent=prev?"打破紀錄！上次最佳是 "+prev+" 秒。":"已記下你的第一個紀錄。"}
+  else $("eBest").textContent="目前最佳紀錄："+prev+" 秒。";
+  const lb=!!LEADERBOARD_URL;$("lbEnd").hidden=!lb;
+  if(lb){$("lbSubmit").hidden=false;$("btnSubmit").hidden=true;$("lbMsg").textContent="";
+    
+    if(full){submitScore()}else{$("lbMsg").textContent="這次有跳關，成績不會送上排行榜。";loadBoard("lbBoard2")}}
+  show("s-end");
+}
+function reset(){log=[];tAll0=0;$("tTotal").textContent="0.0";intro(0)}
+
+$("btnStart").onclick=()=>{if(needName())reset()};
+function skipStage(){
+  if(playing){playing=false;clearInterval(timer)}
+  log.push({name:STAGES[st].name,ms:0,hit:0,miss:0,skipped:true});
+  st<STAGES.length-1?intro(st+1):finishGame();
+}
+$("btnSkip").onclick=skipStage;
+$("btnSkip2").onclick=skipStage;
+$("btnBegin").onclick=beginStage;
+$("btnNext").onclick=()=>{st<STAGES.length-1?intro(st+1):finishGame()};
+$("btnAgain").onclick=()=>{show("s-title");if(LEADERBOARD_URL)loadBoard("lbBoard1")};
+$("s-game").addEventListener("pointerdown",()=>$("inp").focus());
+$("inp").addEventListener("input",e=>{const v=e.target.value;e.target.value="";if(v)press(v[v.length-1])});
+document.addEventListener("keydown",e=>{
+  if(!playing||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;
+  if(document.activeElement===$("inp"))return;
+  press(e.key);
+});
+buildKb();
+if(LEADERBOARD_URL){$("lbTitle").hidden=false;$("nameBox").hidden=false;loadBoard("lbBoard1");
+  try{$("pName").value=localStorage.getItem("kb-name")||""}catch(e){}
+  $("btnSubmit").onclick=submitScore;
+  $("pName").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnStart").click()});}
+async function submitScore(){
+  const name=playerName;
+  
+  $("btnSubmit").hidden=true;$("lbMsg").textContent="成績送出中…";
+  
+  try{
+    const r=await fetch(LEADERBOARD_URL,{method:"POST",body:JSON.stringify({name,...lastRes})});
+    const d=await r.json();
+    if(d.ok){$("lbMsg").textContent="成績已送出，"+name+" 上榜了！";loadBoard("lbBoard2")}
+    else{$("lbMsg").textContent=d.error==="invalid"?"成績未被接受：總用時需超過 15 秒，且暱稱不可為空（"+(d.detail||"")+"）":"伺服器錯誤："+(d.detail||d.error||"未知");$("btnSubmit").hidden=false}
+  }catch(e){$("lbMsg").textContent="連線失敗："+(e&&e.message?e.message:e)+"。成績可能仍已寫入，請先看試算表再決定是否重送。";$("btnSubmit").hidden=false}
+};
+</script>
+</body>
+</html>
